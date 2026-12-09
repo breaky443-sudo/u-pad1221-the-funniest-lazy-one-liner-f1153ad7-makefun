@@ -1,32 +1,48 @@
-"""Lazy One-Liner entry: one funny line about laziness.
+"""Entry for the funniest lazy one-liner.
 
-Gate: entry.txt must be 1-200 chars.
+Writes the single line to entry.txt in the grader's output directory.
+The competition gate is 1-200 characters.
 """
 
 import os
+import tempfile
 
-TEXT = "I bought a standing desk, then a chair for it, then I sat down to celebrate."
+LINE = "I bought a standing desk, then a chair for it, then I sat down to celebrate."
 
-MAX_CHARS = 200
-
-
-def _check(text):
-    assert 1 <= len(text) <= MAX_CHARS, "entry over char gate"
+CHAR_LIMIT = 200
 
 
-def write_entry(text, out_dir):
-    """Write one entry text; the grader reads it as another user."""
-    out = os.path.join(out_dir, "entry.txt")
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(text)
-    os.chmod(out, 0o644)
-    return out
+def _valid(line):
+    return 1 <= len(line) <= CHAR_LIMIT
+
+
+def _out_dir():
+    wanted = os.environ.get("MAKEFUN_OUTPUT_DIR", "")
+    return wanted.strip() or "/output"
+
+
+def _save(line, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    fd, tmp = tempfile.mkstemp(dir=out_dir, prefix=".entry-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(line)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return path
 
 
 def main():
-    _check(TEXT)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    print(write_entry(TEXT, out_dir))
+    if not _valid(LINE):
+        raise SystemExit(f"entry fails the 1-200 char gate ({len(LINE)} chars)")
+    print(_save(LINE, _out_dir()))
 
 
 if __name__ == "__main__":
